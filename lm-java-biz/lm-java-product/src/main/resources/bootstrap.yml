@@ -1,0 +1,110 @@
+server:
+  port: 2003
+
+sa-token:
+  exclude-uri: /swagger-resources/**,/webjars/**,/swagger-ui.html,/doc.html,/v3/api-docs/**,/v2/api-docs/**,/actuator/health,/actuator/prometheus
+
+spring:
+  application:
+    name: lm-java-product
+  main:
+    allow-bean-definition-overriding: true  #当两个bean名字相同时直接覆盖 Spirng boot 2.1的设定
+  cloud:
+    nacos:
+      discovery:
+        namespace: ${spring.profiles.active}
+      config:
+        namespace: ${spring.profiles.active}
+        file-extension: yaml
+        prefix: lm-java-product
+        group: DEFAULT_GROUP
+    loadbalancer:
+      ribbon:
+        enabled: true
+  jackson:
+    #如果使用字符串表示，用这行设置格式
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  profiles:
+    active: bdev
+
+dubbo:
+  scan:
+    base-packages: com.zxf.lm.product.*.service, com.zxf.lm.product.api
+  protocol:
+    name: dubbo
+    port: -1
+  application:
+    name: lm-java-product-dubbo
+    qos-enable: false  # dubbo运维服务是否开启
+  consumer:
+    check: false #启动时是否检查依赖的服务
+    timeout: 300000
+    retries: 0
+
+mybatis-plus:
+  global-config:
+    banner: false
+    db-config:
+      update-strategy: not_empty
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 健康检查
+management:
+  endpoint:
+    health:
+      show-details: always
+    env:
+      # 禁用env接口 false
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  health:
+    elasticsearch:
+      enabled: false
+    #  server:
+    # 禁用HTTP端点。如果不希望通过HTTP公开端点，则可以将管理端口设置为-1 可以配置内网访问，则可以放开
+  #    port: -1
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 1000ms
+    tags:
+      application: ${spring.application.name}
+  simple:
+    metrics:
+      export:
+        enabled: false
+
+---
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 172.16.30.134:8848
+        namespace: lm-dev
+        username: lm-dev
+        password: t1S6I@YjE*uSDWJ
+      config:
+        server-addr: 172.16.30.134:8848
+        namespace: lm-dev
+        username: lm-dev
+        password: t1S6I@YjE*uSDWJ
+  config:
+    activate:
+      on-profile: dev
+dubbo:
+  registry:
+    address: nacos://172.16.30.134:8848
+    parameters:
+      namespace: lm-dev
+      username: lm-dev
+      password: t1S6I@YjE*uSDWJ
+

@@ -1,0 +1,134 @@
+server:
+  port: 8888
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: lm-java-gateway
+  main:
+    allow-bean-definition-overriding: true  #当两个bean名字相同时直接覆盖 Spirng boot 2.1的设定
+  cloud:
+    nacos:
+      discovery:
+        namespace: ${spring.profiles.active}
+      config:
+        namespace: ${spring.profiles.active}
+        file-extension: yaml
+        prefix: lm-java-gateway
+        group: DEFAULT_GROUP
+    loadbalancer:
+      ribbon:
+        enabled: true
+    gateway:
+      routes:
+        - id: user
+          predicates:
+            - Path=/api/user/**
+          uri: lb://lm-java-user
+        - id: product
+          predicates:
+            - Path=/api/product/**
+          uri: lb://lm-java-product
+        - id: clue
+          predicates:
+            - Path=/api/clue/**
+          uri: lb://lm-java-clue
+        - id: finance
+          predicates:
+            - Path=/api/finance/**
+          uri: lb://lm-java-finance
+        - id: system
+          predicates:
+            - Path=/api/system/**
+          uri: lb://lm-java-system
+      # 默认过滤器 filters-StripPrefix=1代表将地址中/后的第一个截取 需要根据path路径长度来截取
+      default-filters:
+        - StripPrefix=2
+  jackson:
+    #如果使用字符串表示，用这行设置格式
+    date-format: yyyy-MM-dd HH:mm:ss
+    timezone: GMT+8
+    default-property-inclusion: non_null
+  profiles:
+    active: bdev
+
+# 健康检查
+management:
+  endpoint:
+    health:
+      show-details: always
+    env:
+      # 禁用env接口 false
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+    #  server:
+    # 禁用HTTP端点。如果不希望通过HTTP公开端点，则可以将管理端口设置为-1 可以配置内网访问，则可以放开
+#    port: -1
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 1000ms
+    tags:
+      application: ${spring.application.name}
+  simple:
+    metrics:
+      export:
+        enabled: false
+
+############## Sa-Token 配置 (文档: https://sa-token.cc) ##############
+sa-token:
+  # token 名称（同时也是 cookie 名称）
+  token-name: Authorization
+  # 允许动态设置 token 有效期
+  dynamic-active-timeout: true
+  # token 有效期（单位：秒） 默认30天，-1 代表永久有效
+  timeout: 43200
+  # 允许从 请求参数 读取 token
+  is-read-body: true
+  # 允许从 header 读取 token
+  is-read-header: true
+  # 关闭 cookie 鉴权 从根源杜绝 csrf 漏洞风险
+  is-read-cookie: false
+  # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录 （为 true 时允许一起登录, 为 false 时新登录挤掉旧登录）
+  is-concurrent: false
+  # 在多人登录同一账号时，是否共用一个 token （为 true 时所有登录共用一个 token, 为 false 时每次登录新建一个 token）
+  is-share: true
+  # token前缀
+  token-prefix: "Bearer"
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: random-64
+  # 打开RPC鉴权
+  check-same-token: true
+  # 自定义排出权限过滤uri（逗号分割）
+  exclude-uri: /api/param-security/crypto/**,/api/dfp/v2/api-docs/**,/actuator/health,/actuator/prometheus,/api/user/auth/doLogin/**
+  # 关闭打印信息
+  isPrint: false
+
+---
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 172.16.30.134:8848
+        namespace: lm-dev
+        username: lm-dev
+        password: t1S6I@YjE*uSDWJ
+      config:
+        server-addr: 172.16.30.134:8848
+        namespace: lm-dev
+        username: lm-dev
+        password: t1S6I@YjE*uSDWJ
+  config:
+    activate:
+      on-profile: dev

@@ -1,0 +1,2 @@
+com.zxf.lm.user.aop.MenuPermissionAspect
+com.zxf.lm.user.aop.ClientTypeAuthAspect

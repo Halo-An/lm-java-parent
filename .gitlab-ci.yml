@@ -1,0 +1,17 @@
+stages:
+  - report
+
+checkstyle_report:
+  stage: report
+  image: harbor.hzzxf.com/public-tools/maven:v3.2.2
+  script:
+    - mvn checkstyle:check || CHECKSTYLE_RESULT=$?
+    - mvn validate
+    - exit $CHECKSTYLE_RESULT
+  artifacts:
+    paths:
+      - ./gl-code-quality-report.json
+    reports:
+      codequality: ./gl-code-quality-report.json
+  tags:
+    - k8s
